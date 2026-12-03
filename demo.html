@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="bg">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Демонстрационен куиз за малкия Емо</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<h1>Благотворителен куиз за малкия Емо</h1><p>Заедно за Емо!</p><p><strong>Демонстрационна версия – Синя Зона Б18</strong></p>
+<form id="entry"><p>Изпробвайте куиза без регистрация, дарение или индивидуален код. Имате 5 примерни въпроса и 2 минути. Времето започва при стартиране. Не можете да се връщате назад. Не превключвайте между разделите на браузъра. В официалния куиз това се регистрира и нарушенията могат да доведат до дисквалификация.</p><p>Демонстрационните резултати не участват в класирането и не се изпращат на организаторите.</p><label><input type="checkbox" required> Запознат съм с правилата.</label><button>Започни куиза</button></form>
+<section id="play" hidden><div id="timer"></div><p id="progress"></p><h2 id="question"></h2><form id="answer"><div id="options"></div><button id="next">Следващ въпрос</button></form></section>
+<section id="result" hidden style="text-align:center;margin:24px 0"><h2>Вашият резултат е:</h2><div id="score" style="font-size:2.5rem;font-weight:700;color:#205bb4"></div><p>Верни отговори от общия брой въпроси</p><p id="switches"></p><button id="retry" type="button">Опитай отново</button></section><p id="msg" role="status"></p>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+const questions=[
+ {text:'Коя държава спечели Световното първенство по футбол през 1998 г.?',options:['Бразилия','Франция','Германия','Италия'],correct:1},
+ {text:'Колко играчи от един отбор започват стандартен футболен мач на терена?',options:['9','10','11','12'],correct:2},
+ {text:'В кой град се играе финалът на Евро 2004?',options:['Лисабон','Рим','Париж','Мадрид'],correct:0},
+ {text:'Кой клуб спечели Шампионската лига през сезон 2004/2005?',options:['Милан','Барселона','Челси','Ливърпул'],correct:3},
+ {text:'Коя държава е домакин на Световното първенство по футбол през 1994 г.?',options:['Мексико','САЩ','Италия','Франция'],correct:1}
+];
+const key='emoDemoSessionV1'; let state=null,active=false;
+function save(){try{sessionStorage.setItem(key,JSON.stringify(state))}catch(e){}}
+function clear(){try{sessionStorage.removeItem(key)}catch(e){}}
+function remaining(){return Math.max(0,Math.ceil((state.deadline-Date.now())/1000))}
+function tick(){if(!active)return;const s=remaining();$('timer').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(!s)finish(true)}
+function finish(timeout){active=false;clear();$('entry').hidden=true;$('play').hidden=true;$('result').hidden=false;$('score').textContent=`${state.score} / ${questions.length}`;$('switches').textContent=`Отчетени напускания на раздела: ${state.switches}`;$('msg').textContent=(timeout?'Времето изтече! ':'')+'Благодарим Ви за участието!';}
+function render(){if(state.index>=questions.length){finish(false);return}if(!remaining()){finish(true);return}active=true;$('entry').hidden=true;$('result').hidden=true;$('play').hidden=false;const q=questions[state.index];$('progress').textContent=`Въпрос ${state.index+1} от ${questions.length}`;$('question').textContent=q.text;$('options').replaceChildren();q.options.forEach((o,j)=>{const l=document.createElement('label'),i=document.createElement('input');i.type='radio';i.name='choice';i.value=String(j);i.required=true;l.append(i,' '+o);$('options').append(l)});$('next').textContent='Следващ въпрос';$('msg').textContent='';tick()}
+$('entry').onsubmit=e=>{e.preventDefault();if(active)return;state={index:0,score:0,switches:0,deadline:Date.now()+120000};save();render()};
+$('answer').onsubmit=e=>{e.preventDefault();if(!active)return;if(!remaining()){finish(true);return}const choice=new FormData(e.target).get('choice');if(choice===null)return;if(Number(choice)===questions[state.index].correct)state.score++;state.index++;save();render()};
+$('retry').onclick=()=>{active=false;state=null;clear();$('result').hidden=true;$('entry').hidden=false;$('entry').reset();$('msg').textContent=''};
+document.addEventListener('visibilitychange',()=>{if(!active)return;if(document.hidden){state.switches++;save();$('msg').textContent='Внимание! Отчетено е напускане на раздела.'}else tick()});
+document.addEventListener('copy',e=>{if(active){e.preventDefault();$('msg').textContent='Копирането по време на куиза не е разрешено.'}});
+setInterval(tick,250);
+try{const s=JSON.parse(sessionStorage.getItem(key));if(s&&Number.isInteger(s.index)&&s.index>=0&&s.index<=questions.length&&Number.isInteger(s.score)&&s.score>=0&&s.score<=s.index&&Number.isInteger(s.switches)&&s.switches>=0&&Number.isFinite(s.deadline)){state=s;render()}}catch(e){clear()}
+</script></body></html>
