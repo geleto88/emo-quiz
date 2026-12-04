@@ -12,13 +12,13 @@ $('export').onclick=wrap(async()=>{
  const positions=new Map(questionsForExport.map(q=>[Number(q.position),q]));
  for(const p of sorted)for(const a of p.answers||[])if(!positions.has(Number(a.question_position)))positions.set(Number(a.question_position),{id:a.question_id,position:a.question_position,question_text:a.question_text});
  const qs=[...positions.values()].sort((a,b)=>a.position-b.position);
- const headers=['Място','Имена','Имейл','Дата начало','Начало','Дата край','Край','Секунди','Верни','Грешни','Неотговорени','Статус','Смени на таб',...qs.map(q=>`Въпрос ${q.position}: ${q.question_text||''}`)];
+ const headers=['Място','Имена','Имейл','Индивидуален код','Дата начало','Начало','Дата край','Край','Секунди','Верни','Грешни','Неотговорени','Статус','Смени на таб',...qs.map(q=>`Въпрос ${q.position}: ${q.question_text||''}`)];
  const statuses={completed:'Завършен',expired:'Изтекло време',in_progress:'В процес',active:'В процес'};
  let rank=0;
  const colors=[];
  const out=sorted.map((p,i)=>{
  const prev=sorted[i-1];if(!prev||prev.correct_answers!==p.correct_answers||prev.duration_seconds!==p.duration_seconds)rank=i+1;
- const r=[rank,p.full_name,p.email,exportFormat(p.started_at,exportDate),exportFormat(p.started_at,exportTime),exportFormat(p.finished_at,exportDate),exportFormat(p.finished_at,exportTime),p.duration_seconds,p.correct_answers,p.wrong_answers,p.unanswered,statuses[p.status]||p.status,p.tab_switches];
+ const r=[rank,p.full_name,p.email,p.access_code??'',exportFormat(p.started_at,exportDate),exportFormat(p.started_at,exportTime),exportFormat(p.finished_at,exportDate),exportFormat(p.finished_at,exportTime),p.duration_seconds,p.correct_answers,p.wrong_answers,p.unanswered,statuses[p.status]||p.status,p.tab_switches];
  const marks=[];
  for(const q of qs){const a=(p.answers||[]).find(a=>String(a.question_id)===String(q.id));
  if(a&&a.selected_answer!=null){const letter=String(a.selected_answer);const text=a.selected_answer_text??byId.get(String(a.question_id))?.['option_'+letter.toLowerCase()];r.push(`${letter}${text!=null?') '+text:''} (${a.is_correct?'верен':'грешен'})`);marks.push(a.is_correct?'good':'bad');}
@@ -26,11 +26,11 @@ $('export').onclick=wrap(async()=>{
  else{r.push('');marks.push('');}}
  colors.push(marks);return r;});
  const sheet=XLSX.utils.aoa_to_sheet([headers,...out]);
- sheet['!cols']=headers.map((h,j)=>({wch:j>=13?Math.min(55,Math.max(28,h.length+3,...out.map(r=>String(r[j]??'').length+3))):Math.min(65,Math.max(h.length,...out.map(r=>String(r[j]??'').length))+3)}));
+ sheet['!cols']=headers.map((h,j)=>({wch:j>=14?Math.min(55,Math.max(28,h.length+3,...out.map(r=>String(r[j]??'').length+3))):Math.min(65,Math.max(h.length,...out.map(r=>String(r[j]??'').length))+3)}));
  sheet['!rows']=[{hpt:Math.max(30,...headers.map((h,j)=>Math.ceil(h.length/Math.max(10,sheet['!cols'][j].wch-5))*16+12))},...out.map(r=>({hpt:Math.max(22,...r.map((v,j)=>Math.ceil(String(v??'').length/Math.max(10,sheet['!cols'][j].wch-5))*16+8))}))];
  const fills={good:['E2F0D9','215E21'],bad:['FCE4D6','9C0006'],none:['E7E6E6','595959']};
  headers.forEach((h,j)=>{sheet[XLSX.utils.encode_cell({r:0,c:j})].s={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{patternType:'solid',fgColor:{rgb:'164C91'}},alignment:{wrapText:true,vertical:'center'}}});
- colors.forEach((marks,i)=>marks.forEach((mark,j)=>{const cell=sheet[XLSX.utils.encode_cell({r:i+1,c:j+13})];if(cell&&fills[mark])cell.s={fill:{patternType:'solid',fgColor:{rgb:fills[mark][0]}},font:{color:{rgb:fills[mark][1]}},alignment:{wrapText:true,vertical:'center'}}}));
+ colors.forEach((marks,i)=>marks.forEach((mark,j)=>{const cell=sheet[XLSX.utils.encode_cell({r:i+1,c:j+14})];if(cell&&fills[mark])cell.s={fill:{patternType:'solid',fgColor:{rgb:fills[mark][0]}},font:{color:{rgb:fills[mark][1]}},alignment:{wrapText:true,vertical:'center'}}}));
  sheet['!autofilter']={ref:sheet['!ref']};
  let w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,sheet,'Резултати');XLSX.writeFile(w,'emo-'+mode+'.xlsx');
  });
